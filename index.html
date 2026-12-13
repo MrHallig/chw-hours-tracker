@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2C5F2D">
+<title>CHW Hours Tracker</title>
+<meta name="claude:search" content="A phone-friendly tracker for community health worker hours. Log work hours by core competency, see progress toward the 2,000-hour work experience pathway, log annual training, and check off qualification requirements. Green and white app with four tabs at the bottom; entries save automatically and export to CSV.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3e9,#121a13);--card:light-dark(#fff,#1c261d);--ink:light-dark(#1d261e,#e6ede4);--mute:light-dark(#5d6b5e,#a3b3a4);--line:light-dark(#d9e3d3,#2e3b2f);--g:#2C5F2D;--g2:light-dark(#2C5F2D,#7fbf80);--soft:light-dark(#e3ecdc,#263427);--warn:light-dark(#fff6d8,#3a3416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:84px}
+header{background:var(--g);color:#fff;padding:14px 16px}
+header div,main{max-width:560px;margin:0 auto}
+header b{font-size:19px;display:flex;align-items:center;gap:8px}
+main{padding:12px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}
+h2{font-size:20px;margin:0 0 10px}h3{font-size:17px;margin:0 0 6px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
+textarea{min-height:64px;resize:vertical}
+:focus-visible{outline:3px solid #97BC62;outline-offset:2px}
+.seg{display:flex;border:1px solid var(--g2);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;background:transparent;color:var(--g2);font:600 15px system-ui;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--g);color:#fff}
+.btn{width:100%;margin-top:16px;background:var(--g);color:#fff;border:0;border-radius:8px;font:600 16px system-ui;min-height:46px;cursor:pointer}
+.row{display:flex;gap:10px;margin:0 0 14px}
+.row button{flex:1;background:var(--card);color:var(--g2);border:1px solid var(--g2);border-radius:8px;font:600 15px system-ui;min-height:44px;cursor:pointer}
+.note{background:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 14px}
+.empty{text-align:center;color:var(--mute);padding:10px}
+.item{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;align-items:flex-start}
+.item:first-child{border-top:0}
+.item .t{flex:1}.item small{color:var(--mute);display:block}
+.del{background:none;border:0;color:var(--mute);font-size:14px;cursor:pointer;min-height:44px;padding:0 6px}
+.bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:var(--g2)}
+.big{font-size:34px;font-weight:700;line-height:1.1;color:var(--g2)}
+.kv{display:flex;justify-content:space-between;font-size:14px}
+.req{display:flex;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 10px;color:var(--ink);font:inherit;cursor:pointer}
+.dot{flex:none;width:20px;height:20px;border:2px solid var(--g2);border-radius:50%;margin-top:3px;display:grid;place-items:center}
+.req[data-s="1"] .dot::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--g2)}
+.req[data-s="2"] .dot{background:var(--g2)}.req[data-s="2"] .dot::after{content:"✓";color:var(--card);font-size:12px;font-weight:700}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--soft);margin-top:6px}
+.req[data-s="1"] .pill{background:var(--warn)}.req[data-s="2"] .pill{background:#97BC62;color:#16301a}
+.src{font-size:13px;color:var(--mute);margin:6px 0 10px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center}
+nav div{display:flex;max-width:560px;width:100%}
+nav button{flex:1;background:none;border:0;color:var(--mute);font:13px system-ui;padding:8px 0 10px;cursor:pointer;min-height:56px}
+nav button[aria-current=true]{color:var(--g2);font-weight:700}
+nav svg{display:block;margin:0 auto 2px}
+section[hidden]{display:none}
+#status{font-size:13px;opacity:.85;font-weight:400}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--g);color:#fff;padding:8px 14px;border-radius:8px;font-size:14px;display:none}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);max-width:420px}
+</style>
+</head>
+<body>
+<header><div><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9-9.5C1.5 7 4.5 4 8 5c1.6.4 3 1.6 4 3 1-1.4 2.4-2.6 4-3 3.5-1 6.5 2 5 6.5-2 5-9 9.5-9 9.5z"/><path d="M8 12h2l1.5-2 2 4 1.5-2h1"/></svg>CHW Hours Tracker <span id="status">loading…</span></b></div></header>
+<main>
+<div class="note" id="saveNote">Loading your saved entries…</div>
+
+<section id="log">
+  <form class="card" id="hForm">
+    <h2>Log hours</h2>
+    <label for="hDate">Date</label><input type="date" id="hDate" required>
+    <label for="hOrg">Organization</label><input id="hOrg" list="orgs">
+    <datalist id="orgs"></datalist>
+    <label for="hSup">Supervisor name</label><input id="hSup">
+    <label for="hSupC">Supervisor phone/email</label><input id="hSupC">
+    <label>Paid or Volunteer</label><div class="seg" data-f="pv"><button type="button" aria-pressed="true">Paid</button><button type="button" aria-pressed="false">Volunteer</button></div>
+    <label for="hHrs">Hours</label><input type="number" id="hHrs" min="0.25" max="24" step="0.25" inputmode="decimal" required>
+    <label for="hComp">Core competency</label><select id="hComp"></select>
+    <label for="hAct">Activities</label><textarea id="hAct"></textarea>
+    <label>Supervisor verified?</label><div class="seg" data-f="ver"><button type="button" aria-pressed="false">Yes</button><button type="button" aria-pressed="false">No</button><button type="button" aria-pressed="true">Pending</button></div>
+    <label for="hProof">Proof on file</label><input id="hProof" placeholder="e.g. pay stub, sign-in sheet, email">
+    <button class="btn" type="submit">+ Add entry</button>
+  </form>
+  <div class="row"><button type="button" data-csv="hours">Download CSV</button><button type="button" data-imp="hours">Import CSV</button></div>
+  <div class="card" id="hList"></div>
+</section>
+
+<section id="progress" hidden>
+  <div class="card">
+    <h2>Work Experience Pathway</h2>
+    <div class="big" id="pTotal">0</div>
+    <div class="kv"><span>hours in the last 36 months</span><span id="pLeft"></span></div>
+    <div class="bar"><i id="pBar" style="width:0"></i></div>
+    <div class="kv"><span>Paid</span><span id="pPaid">0</span></div>
+    <div class="kv"><span>Volunteer</span><span id="pVol">0</span></div>
+    <div class="kv"><span>Supervisor verified</span><span id="pVer">0</span></div>
+  </div>
+  <div class="card"><h3>Hours by core competency <small style="color:var(--mute);font-weight:400">(36-mo window)</small></h3><div id="pComp"></div></div>
+  <div class="card">
+    <h3>Certificate deadline</h3>
+    <label for="firstVisit">First Medi-Cal CHW visit date</label><input type="date" id="firstVisit">
+    <p id="deadline" style="color:var(--mute);margin:10px 0 0">Enter a date to see your deadline.</p>
+  </div>
+  <div class="card">
+    <h3>Annual training</h3><small style="color:var(--mute)">Hours in last 12 months toward 6-hour goal</small>
+    <div class="bar"><i id="tBar" style="width:0"></i></div><b id="tText">0 of 6 hours</b>
+  </div>
+</section>
+
+<section id="training" hidden>
+  <form class="card" id="tForm">
+    <h2>Log training</h2>
+    <label for="tDate">Date</label><input type="date" id="tDate" required>
+    <label for="tProv">Provider / trainer</label><input id="tProv">
+    <label for="tHrs">Hours</label><input type="number" id="tHrs" min="0.25" max="40" step="0.25" inputmode="decimal" required>
+    <label for="tTopic">Topic</label><input id="tTopic" required>
+    <label>Certificate saved</label><div class="seg" data-f="cert"><button type="button" aria-pressed="false">Yes</button><button type="button" aria-pressed="true">No</button></div>
+    <button class="btn" type="submit">+ Add training</button>
+  </form>
+  <div class="row"><button type="button" data-csv="training">Download CSV</button><button type="button" data-imp="training">Import CSV</button></div>
+  <div class="card" id="tList"></div>
+</section>
+
+<section id="reqs" hidden>
+  <h2>Requirements checklist</h2>
+  <p class="src" style="margin-top:-4px">Tap an item to cycle: Not started → In progress → Done</p>
+  <div id="rList"></div>
+</section>
+
+<p class="src">Source: California DHCS, Medi-Cal CHW Services Provider Requirements FAQ. Rules can change; confirm with your employer.</p>
+<input type="file" id="file" accept=".csv,text/csv" hidden>
+</main>
+<nav><div>
+<button data-tab="log" aria-current="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Log Hours</button>
+<button data-tab="progress"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Progress</button>
+<button data-tab="training"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>Training</button>
+<button data-tab="reqs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M12 20h8"/></svg>Requirements</button>
+</div></nav>
+<div id="toast"></div>
+<script>
+{
+const COMPS=["Communication","Interpersonal and relationship building","Service coordination and navigation","Capacity building","Advocacy","Education and facilitation","Individual and community assessment","Professional skills and conduct","Outreach","Evaluation and research","Public health principles and social determinants of health"];
+const REQS=[["no-license","No state license","California has no CHW license or state-issued certificate; requirements come from Medi-Cal rules and are verified by your employer (the supervising provider)."],["lived","Lived experience","Lived experience connecting you to the community you serve (e.g., homelessness); self-attested."],["pathway","Choose a pathway","Certificate Pathway OR Work Experience Pathway."],["cert-path","Certificate Pathway","Certificate of completion from a program covering all 11 core competencies, with required field experience; any organization can issue it."],["work-path","Work Experience Pathway","More than 2,000 paid or volunteer CHW hours within the previous 3 years."],["cert-18","Certificate within 18 months","If using Work Experience Pathway: earn a certificate within 18 months of first CHW visit with a Medi-Cal member."],["signoff","Supervising provider sign-off","DHCS offers an optional Minimum Qualification Checklist. Keep your own copies."],["annual","Annual training","At least 6 hours of additional training every year."]];
+const ST=["Not started","In progress","Done"];
+const HCOLS=["Date","Organization","Supervisor name","Supervisor phone/email","Paid or Volunteer","Hours","Core competency","Activities","Supervisor verified","Proof on file"];
+const HKEYS=["date","org","sup","supc","pv","hours","comp","act","ver","proof"];
+const TCOLS=["Date","Provider","Hours","Topic","Certificate saved"];
+const TKEYS=["date","prov","hours","topic","cert"];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const pd=s=>{const [y,m,d]=String(s).split("-").map(Number);return new Date(y,(m||1)-1,d||1)};
+const fmt=s=>{if(!s)return"";const d=pd(s);return d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})};
+const num=n=>(Math.round(n*100)/100).toLocaleString();
+let hours=[],training=[],settings={reqs:{},firstVisit:""};
+let db=null,uid=null,store="local";
+$("#hComp").innerHTML=COMPS.map(c=>`<option>${c}</option>`).join("");
+$("#hDate").value=today();$("#tDate").value=today();
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2200)}
+function segVal(f){const b=[...document.querySelectorAll(`.seg[data-f=${f}] button`)].find(x=>x.getAttribute("aria-pressed")==="true");return b?b.textContent:""}
+function segSet(f,v){document.querySelectorAll(`.seg[data-f=${f}] button`).forEach(x=>x.setAttribute("aria-pressed",x.textContent===v))}
+document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))}));
+// ---------- storage
+function lsGet(){try{const j=JSON.parse(localStorage.getItem("chwTracker")||"null");if(j){hours=j.hours||[];training=j.training||[];settings=Object.assign(settings,j.settings||{})}}catch(e){}}
+function lsPut(){try{localStorage.setItem("chwTracker",JSON.stringify({hours,training,settings}))}catch(e){}}
+const col=()=>db.collection("data/users/"+uid);
+async function saveItem(it){lsPut();if(store!=="db")return;try{await col().doc(it.id).set(it)}catch(e){toast("Couldn't save to your account; kept on this device")}}
+async function delItem(id){lsPut();if(store!=="db")return;try{await col().doc(id).delete()}catch(e){}}
+async function saveSettings(){lsPut();if(store!=="db")return;try{await col().doc("settings").set({kind:"settings",...settings})}catch(e){}}
+function setNote(){
+  const n=$("#saveNote");
+  if(store==="db"){n.style.display="none";$("#status").textContent="· saved to your account"}
+  else{n.style.display="block";n.textContent="Entries are saved on this device only. Download a CSV now and then as a backup.";$("#status").textContent="· this device"}
+}
+async function init(){
+  lsGet();render();
+  const timer=setTimeout(()=>{if(store!=="db")setNote()},10000);
+  try{
+    if(typeof claude==="undefined"){clearTimeout(timer);setNote();return}
+    const [d,u]=await Promise.all([claude.use("db"),claude.use("user")]);
+    if(!d||!u){clearTimeout(timer);setNote();return}
+    db=d;uid=await u.id();
+    const snap=await col().get();
+    clearTimeout(timer);
+    const H=[],T=[];let S=null;
+    snap.docs.forEach(s=>{const v={...s.data()};if(v.kind==="hour")H.push(v);else if(v.kind==="training")T.push(v);else if(v.kind==="settings")S=v});
+    store="db";
+    // carry over anything saved on this device before the account copy existed
+    const have=new Set([...H,...T].map(x=>x.id));
+    for(const it of [...hours,...training]) if(!have.has(it.id)){(it.kind==="hour"?H:T).push(it);col().doc(it.id).set(it).catch(()=>{})}
+    hours=H;training=T;if(S){delete S.kind;settings=Object.assign({reqs:{},firstVisit:""},S)}else if(Object.keys(settings.reqs).length||settings.firstVisit)saveSettings();
+    lsPut();setNote();render();
+  }catch(e){clearTimeout(timer);store="local";setNote()}
+}
+// ---------- render
+function render(){
+  hours.sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
+  training.sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
+  $("#orgs").innerHTML=[...new Set(hours.map(h=>h.org).filter(Boolean))].map(o=>`<option value="${esc(o)}">`).join("");
+  $("#hList").innerHTML=hours.length?hours.map(h=>`<div class="item"><div class="t"><b>${num(+h.hours)} hrs · ${esc(h.comp)}</b><small>${fmt(h.date)} · ${esc(h.pv)} · ${esc(h.org)}${h.sup?" · "+esc(h.sup):""}</small><small>Verified: ${esc(h.ver)}${h.proof?" · Proof: "+esc(h.proof):""}</small>${h.act?`<small>${esc(h.act)}</small>`:""}</div><button class="del" data-del="${esc(h.id)}" aria-label="Delete entry">Delete</button></div>`).join(""):`<div class="empty">No hours logged yet.</div>`;
+  $("#tList").innerHTML=training.length?training.map(t=>`<div class="item"><div class="t"><b>${num(+t.hours)} hrs · ${esc(t.topic)}</b><small>${fmt(t.date)}${t.prov?" · "+esc(t.prov):""} · Certificate: ${esc(t.cert)}</small></div><button class="del" data-del="${esc(t.id)}" aria-label="Delete training">Delete</button></div>`).join(""):`<div class="empty">No trainings yet.</div>`;
+  const now=new Date(),c36=new Date(now.getFullYear()-3,now.getMonth(),now.getDate()),c12=new Date(now.getFullYear()-1,now.getMonth(),now.getDate());
+  const win=hours.filter(h=>pd(h.date)>=c36&&pd(h.date)<=now);
+  const sum=a=>a.reduce((s,h)=>s+(+h.hours||0),0);
+  const tot=sum(win);
+  $("#pTotal").textContent=num(tot);
+  $("#pLeft").textContent=tot>2000?"Goal met":num(2000-tot)+" to go";
+  $("#pBar").style.width=Math.min(100,tot/20)+"%";
+  $("#pPaid").textContent=num(sum(win.filter(h=>h.pv==="Paid")));
+  $("#pVol").textContent=num(sum(win.filter(h=>h.pv==="Volunteer")));
+  $("#pVer").textContent=num(sum(win.filter(h=>h.ver==="Yes")));
+  const per=COMPS.map(c=>sum(win.filter(h=>h.comp===c))),mx=Math.max(1,...per);
+  $("#pComp").innerHTML=COMPS.map((c,i)=>`<div class="kv"><span>${c}</span><b>${num(per[i])}</b></div><div class="bar"><i style="width:${per[i]/mx*100}%"></i></div>`).join("");
+  $("#firstVisit").value=settings.firstVisit||"";
+  if(settings.firstVisit){const d=pd(settings.firstVisit);d.setMonth(d.getMonth()+18);const days=Math.ceil((d-now)/864e5);
+    $("#deadline").textContent=`Certificate due by ${d.toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})} (${days>=0?days+" days left":Math.abs(days)+" days past due"}).`}
+  else $("#deadline").textContent="Enter a date to see your deadline.";
+  const tt=sum(training.filter(t=>pd(t.date)>=c12&&pd(t.date)<=now));
+  $("#tBar").style.width=Math.min(100,tt/6*100)+"%";
+  $("#tText").textContent=tt>=6?`${num(tt)} of 6 hours: goal met`:`${num(tt)} of 6 hours: ${num(6-tt)} to go`;
+  $("#rList").innerHTML=REQS.map(([k,t,d])=>{const s=settings.reqs[k]||0;return `<button class="req" data-req="${k}" data-s="${s}"><span class="dot"></span><span><b>${t}</b><br>${d}<br><span class="pill">${ST[s]}</span></span></button>`}).join("");
+}
+// ---------- events
+const uidGen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+$("#hForm").addEventListener("submit",e=>{e.preventDefault();
+  const it={id:"h"+uidGen(),kind:"hour",ts:Date.now(),date:$("#hDate").value,org:$("#hOrg").value.trim(),sup:$("#hSup").value.trim(),supc:$("#hSupC").value.trim(),pv:segVal("pv"),hours:+$("#hHrs").value,comp:$("#hComp").value,act:$("#hAct").value.trim(),ver:segVal("ver"),proof:$("#hProof").value.trim()};
+  hours.push(it);saveItem(it);render();
+  $("#hHrs").value="";$("#hAct").value="";$("#hProof").value="";segSet("ver","Pending");toast("Entry added")});
+$("#tForm").addEventListener("submit",e=>{e.preventDefault();
+  const it={id:"t"+uidGen(),kind:"training",ts:Date.now(),date:$("#tDate").value,prov:$("#tProv").value.trim(),hours:+$("#tHrs").value,topic:$("#tTopic").value.trim(),cert:segVal("cert")};
+  training.push(it);saveItem(it);render();$("#tHrs").value="";$("#tTopic").value="";segSet("cert","No");toast("Training added")});
+const dlg=document.createElement("dialog");document.body.append(dlg);
+document.addEventListener("click",e=>{
+  const d=e.target.closest("[data-del]");
+  if(d){const id=d.dataset.del;dlg.innerHTML=`<p>Delete this entry? This can't be undone.</p><div class="row"><button value="n">Cancel</button><button value="y" style="background:var(--g);color:#fff">Delete</button></div>`;
+    dlg.querySelectorAll("button").forEach(b=>b.onclick=()=>{dlg.close();if(b.value==="y"){hours=hours.filter(x=>x.id!==id);training=training.filter(x=>x.id!==id);delItem(id);render();toast("Deleted")}});dlg.showModal();return}
+  const r=e.target.closest("[data-req]");
+  if(r){const k=r.dataset.req;settings.reqs[k]=((settings.reqs[k]||0)+1)%3;saveSettings();render();return}
+  const t=e.target.closest("[data-tab]");
+  if(t){document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",b===t));document.querySelectorAll("main section").forEach(s=>s.hidden=s.id!==t.dataset.tab);scrollTo(0,0);return}
+  const c=e.target.closest("[data-csv]");if(c)exportCsv(c.dataset.csv);
+  const i=e.target.closest("[data-imp]");if(i){$("#file").dataset.kind=i.dataset.imp;$("#file").click()}
+});
+$("#firstVisit").addEventListener("change",e=>{settings.firstVisit=e.target.value;saveSettings();render()});
+// ---------- CSV
+const q=v=>{v=String(v??"");return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+async function exportCsv(kind){
+  const [cols,keys,rows]=kind==="hours"?[HCOLS,HKEYS,hours]:[TCOLS,TKEYS,training];
+  const csv="﻿"+[cols.join(","),...rows.map(r=>keys.map(k=>q(r[k])).join(","))].join("\r\n");
+  const name=`chw-${kind}-${today()}.csv`;
+  if(typeof claude==="undefined"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=name;document.body.append(a);a.click();a.remove();return}
+  try{const dl=await claude.use("downloads");if(dl){await dl.save({filename:name,data:csv});return}}catch(e){if(e&&/declin|cancel|abort/i.test(String(e.message||e)))return}
+  try{await navigator.clipboard.writeText(csv.slice(1));toast("Download unavailable here; CSV copied to clipboard")}catch(e){toast("Download isn't available in this view")}
+}
+function parseCsv(t){const out=[];let row=[],f="",inq=false;t=t.replace(/^﻿/,"");
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(inq){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else inq=false}else f+=c}
+    else if(c==='"')inq=true;else if(c===","){row.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;row.push(f);out.push(row);row=[];f=""}else f+=c}
+  if(f||row.length){row.push(f);out.push(row)}return out.filter(r=>r.some(x=>x.trim()))}
+const normDate=s=>{s=s.trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(m){const y=m[3].length===2?"20"+m[3]:m[3];return y+"-"+m[1].padStart(2,"0")+"-"+m[2].padStart(2,"0")}return ""};
+$("#file").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;const kind=$("#file").dataset.kind;
+  const rows=parseCsv(await f.text());if(rows.length<2){toast("No rows found in that file");return}
+  const head=rows[0].map(h=>h.trim().toLowerCase());const [cols,keys]=kind==="hours"?[HCOLS,HKEYS]:[TCOLS,TKEYS];
+  const idx=cols.map(c=>head.indexOf(c.toLowerCase()));
+  if(idx[0]<0){toast("That file doesn't have a Date column");return}
+  const seen=new Set((kind==="hours"?hours:training).map(x=>[x.date,x.hours,x.comp||x.topic].join("|")));
+  let n=0;
+  for(const r of rows.slice(1)){const it={id:(kind==="hours"?"h":"t")+uidGen(),kind:kind==="hours"?"hour":"training",ts:Date.now()};
+    keys.forEach((k,i)=>it[k]=idx[i]>=0?(r[idx[i]]||"").trim():"");
+    it.date=normDate(it.date);it.hours=+it.hours||0;if(!it.date||!it.hours)continue;
+    if(kind==="hours"){if(!COMPS.includes(it.comp))it.comp=COMPS.find(c=>c.toLowerCase()===String(it.comp).toLowerCase())||it.comp||COMPS[0];it.pv=/vol/i.test(it.pv)?"Volunteer":"Paid";it.ver=/^y/i.test(it.ver)?"Yes":/^n/i.test(it.ver)?"No":"Pending"}
+    else it.cert=/^y/i.test(it.cert)?"Yes":"No";
+    const key=[it.date,it.hours,it.comp||it.topic].join("|");if(seen.has(key))continue;seen.add(key);
+    (kind==="hours"?hours:training).push(it);saveItem(it);n++}
+  render();toast(n?`Imported ${n} ${n===1?"row":"rows"}`:"Nothing new to import");
+});
+init();
+}
+</script>
+</body>
+</html>
